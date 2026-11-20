@@ -3623,6 +3623,25 @@ Measure* Score::undoGetMeasure(const Fraction& tick)
     return tick2measure(tick);
 }
 
+
+static void undoSetEndRepeatBarLines(Measure* measure)
+{
+    Segment* segment = measure->findSegmentR(SegmentType::EndBarLine, measure->ticks());
+    if (!segment) {
+        return;
+    }
+
+    for (EngravingItem* e : segment->elist()) {
+        if (!e || !e->isBarLine() || e->generated()) {
+            continue;
+        }
+        Score* score = e->score();
+        score->undo(new ChangeProperty(e, Pid::BARLINE_TYPE, PropertyValue::fromValue(BarLineType::END_REPEAT),
+                                       PropertyFlags::NOSTYLE));
+        score->undo(new ChangeProperty(e, Pid::GENERATED, true, PropertyFlags::NOSTYLE));
+    }
+}
+
 void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStaves, bool replace)
 {
     if (barType == bl->barLineType()) {
@@ -3822,6 +3841,7 @@ void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStav
         for (Score* lscore : m2->score()->scoreList()) {
             Measure* lmeasure = lscore->tick2measure(m2->tick());
             if (lmeasure) {
+                undoSetEndRepeatBarLines(lmeasure);
                 lmeasure->undoChangeProperty(Pid::REPEAT_END, true);
                 lmeasure = lmeasure->nextMeasure();
                 if (lmeasure && replace) {
@@ -3841,6 +3861,7 @@ void Score::undoChangeBarLineType(BarLine* bl, BarLineType barType, bool allStav
         for (Score* lscore : m2->score()->scoreList()) {
             Measure* lmeasure = lscore->tick2measure(m2->tick());
             if (lmeasure) {
+                undoSetEndRepeatBarLines(lmeasure);
                 lmeasure->undoChangeProperty(Pid::REPEAT_END, true);
                 lmeasure = lmeasure->nextMeasure();
                 if (lmeasure) {
